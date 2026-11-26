@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hệ Thống Radar Quét Rương & Điều Khiển Bot Tự Động</title>
+  <style>
+    :root {
+      --bg: #050811;
+      --bg-grad-1: rgba(0, 245, 212, 0.08);
+      --bg-grad-2: rgba(168, 85, 247, 0.10);
+      --panel: rgba(13, 20, 36, 0.88);
+      --panel-solid: #0d1424;
+      --border: #1e2f50;
+      --accent: #00f5d4;
+      --accent-2: #a855f7;
+      --accent-3: #38bdf8;
+      --accent-dim: rgba(0, 245, 212, 0.15);
+      --warn: #fbbf24;
+      --danger: #fb7185;
+      --success: #34d399;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+    }
+
+    body.theme-gold {
+      --accent: #fbbf24;
+      --accent-2: #f97316;
+      --accent-3: #fde047;
+      --accent-dim: rgba(251, 191, 36, 0.16);
+      --bg-grad-1: rgba(251, 191, 36, 0.09);
+      --bg-grad-2: rgba(249, 115, 22, 0.10);
+    }
+
+    body.theme-crimson {
+      --accent: #fb7185;
+      --accent-2: #e11d48;
+      --accent-3: #f472b6;
+      --accent-dim: rgba(251, 113, 133, 0.16);
+      --bg-grad-1: rgba(251, 113, 133, 0.09);
+      --bg-grad-2: rgba(225, 29, 72, 0.10);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(circle at 15% 15%, var(--bg-grad-1), transparent 40%),
+        radial-gradient(circle at 85% 80%, var(--bg-grad-2), transparent 45%);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      padding: 18px;
+      transition: background 0.3s ease;
+    }
+
+    .topbar {
+      max-width: 1380px;
+      margin: 0 auto 18px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 20px;
+      backdrop-filter: blur(10px);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      color: #040812;
+      font-size: 1.1rem;
+      box-shadow: 0 0 18px var(--accent-dim);
+    }
+
+    .brand h1 {
+      font-size: 1.1rem;
+      font-weight: 800;
+      background: linear-gradient(90deg, var(--accent), var(--accent-3), var(--accent-2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+
+    .brand p {
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    .theme-switcher {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .theme-switcher span {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-right: 4px;
+    }
+
+    .theme-btn {
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #080d1a;
+      color: var(--text);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .theme-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .layout {
+      max-width: 1380px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 20px;
+    }
+
+    @media (max-width: 1024px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(10px);
+    }
+
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .section-head h2 {
+      font-size: 1rem;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.76rem;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.14);
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .status-badge.active {
+      background: var(--accent-dim);
+      color: var(--accent);
+      box-shadow: 0 0 14px var(--accent-dim);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .radar-wrap {
+      position: relative;
+      width: 270px;
+      height: 270px;
+      margin: 8px auto 18px;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle, var(--accent-dim) 0%, transparent 72%),
+        repeating-radial-gradient(circle, transparent 0, transparent 32px, rgba(255, 255, 255, 0.08) 33px);
+      border: 2px solid var(--accent);
+      box-shadow: 0 0 28px var(--accent-dim), inset 0 0 24px var(--accent-dim);
+      overflow: hidden;
+    }
+
+    .radar-crosshair::before,
+    .radar-crosshair::after {
+      content: "";
+      position: absolute;
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .radar-crosshair::before { top: 0; bottom: 0; left: 50%; width: 1px; }
+    .radar-crosshair::after { left: 0; right: 0; top: 50%; height: 1px; }
+
+    .radar-sweep {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: conic-gradient(from 0deg, var(--accent) 0deg, transparent 80deg);
+      opacity: 0.55;
+      animation: spin 2.4s linear infinite;
+      animation-play-state: paused;
+    }
+
+    .radar-wrap.scanning .radar-sweep {
+      animation-play-state: running;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .blip {
+      position: absolute;
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: var(--warn);
+      box-shadow: 0 0 14px var(--warn);
+      transform: translate(-50%, -50%);
+      animation: pulse 1.3s ease-out infinite;
+    }
+
+    @keyframes pulse {
+      0% { transform: translate(-50%, -50%) scale(0.85); opacity: 1; }
+      100% { transform: translate(-50%, -50%) scale(2.1); opacity: 0; }
+    }
+
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .input-group label {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    .input-group input,
+    .input-group select {
+      width: 100%;
+      background: #070b16;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 9px;
+      font-size: 0.85rem;
+      outline: none;
+    }
+
+    .input-group input:focus,
+    .input-group select:focus {
+      border-color: var(--accent);
+    }
+
+    .btn-toggle {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 10px;
+      font-weight: 800;
+      font-size: 0.92rem;
+      cursor: pointer;
+      transition: 0.2s ease;
+      background: linear-gradient(90deg, var(--accent), var(--accent-3));
+      color: #040914;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      box-shadow: 0 4px 18px var(--accent-dim);
+    }
+
+    .btn-toggle.running {
+      background: linear-gradient(90deg, #fb7185, #e11d48);
+      color: #fff;
+      box-shadow: 0 4px 18px rgba(225, 29, 72, 0.35);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .stat-box {
+      background: #070b16;
+      border: 1px solid var(--border);
+      padding: 10px 8px;
+      border-radius: 10px;
+      text-align: center;
+    }
+
+    .stat-box .val {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--accent);
+    }
+
+    .stat-box:nth-child(2) .val { color: var(--warn); }
+    .stat-box:nth-child(3) .val { color: var(--success); }
+
+    .stat-box .lbl {
+      font-size: 0.7rem;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .right-col {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      max-height: 360px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+    }
+
+    th {
+      text-align: left;
+      padding: 11px 10px;
+      color: var(--muted);
+      font-weight: 700;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      background: var(--panel-solid);
+      position: sticky;
+      top: 0;
+    }
+
+    td {
+      padding: 11px 10px;
+      border-bottom: 1px solid rgba(30, 47, 80, 0.55);
+      vertical-align: middle;
+    }
+
+    tr:hover td {
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .coin-pill {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: rgba(251, 191, 36, 0.16);
+      border: 1px solid rgba(251, 191, 36, 0.4);
+      color: var(--warn);
+      font-weight: 800;
+    }
+
+    .ratio-tag {
+      font-size: 0.74rem;
+      padding: 3px 8px;
+      border-radius: 5px;
+      background: rgba(52, 211, 153, 0.15);
+      color: var(--success);
+      font-weight: 600;
+    }
+
+    .btn-open {
+      display: inline-block;
+      padding: 6px 14px;
+      border-radius: 7px;
+      background: var(--accent-dim);
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 0.78rem;
+      transition: 0.15s;
+    }
+
+    .btn-open:hover {
+      background: var(--accent);
+      color: #040914;
+    }
+
+    .empty-row {
+      text-align: center;
+      color: var(--muted);
+      padding: 34px 10px;
+    }
+
+    /* 12+ BOT FEATURE MATRIX */
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 12px;
+    }
+
+    .feature-card {
+      background: #070b16;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      transition: 0.2s;
+    }
+
+    .feature-card:hover {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+    }
+
+    .feature-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .feature-title {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .feature-tag {
+      font-size: 0.68rem;
+      padding: 2px 7px;
+      border-radius: 5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      background: rgba(168, 85, 247, 0.18);
+      color: #d8b4fe;
+      white-space: nowrap;
+    }
+
+    .feature-desc {
+      font-size: 0.77rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .feature-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 8px;
+      border-top: 1px solid rgba(30, 47, 80, 0.6);
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 40px;
+      height: 22px;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: #1e293b;
+      transition: 0.25s;
+      border-radius: 22px;
+    }
+
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 16px;
+      width: 16px;
+      left: 3px;
+      bottom: 3px;
+      background-color: #cbd5e1;
+      transition: 0.25s;
+      border-radius: 50%;
+    }
+
+    input:checked + .slider {
+      background-color: var(--accent);
+    }
+
+    input:checked + .slider:before {
+      transform: translateX(18px);
+      background-color: #040914;
+    }
+
+    .state-lbl {
+      font-size: 0.73rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <!-- THANH TIÊU ĐỀ & ĐỔI GIAO DIỆN MÀU -->
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-icon">R</div>
+      <div>
+        <h1>Radar Quét Rương & Trung Tâm Điều Khiển Bot</h1>
+        <p>Hệ thống giám sát dữ liệu luồng trực tiếp, lọc rương xu & tự động hóa đa mô-đun</p>
+      </div>
+    </div>
+
+    <div class="theme-switcher">
+      <span>Giao diện màu:</span>
+      <button class="theme-btn" onclick="setTheme('')">Xanh Ngọc Neon</button>
+      <button class="theme-btn" onclick="setTheme('theme-gold')">Vàng Hoàng Kim</button>
+      <button class="theme-btn" onclick="setTheme('theme-crimson')">Đỏ Hỏa Lực</button>
+    </div>
+  </div>
+
+  <div class="layout">
+    <!-- CỘT TRÁI: RADAR & ĐIỀU KHIỂN CHÍNH -->
+    <div class="card">
+      <div class="section-head">
+        <h2>Trạm Radar Quét Rương</h2>
+        <span id="botStatus" class="status-badge"><span class="dot"></span>NGỪNG HOẠT ĐỘNG</span>
+      </div>
+
+      <div id="radarBox" class="radar-wrap">
+        <div class="radar-crosshair"></div>
+        <div class="radar-sweep"></div>
+        <div id="blipLayer"></div>
+      </div>
+
+      <div class="controls">
+        <div class="input-group">
+          <label for="wsEndpoint">Cổng Dữ Liệu WebSocket / Telemetry (Tùy chọn)</label>
+          <input id="wsEndpoint" type="text" placeholder="wss://may-chu-du-lieu.example/stream" />
+        </div>
+
+        <div class="input-group">
+          <label for="minCoinFilter">Bộ Lọc Số Xu Tối Thiểu Trong Rương</label>
+          <select id="minCoinFilter">
+            <option value="0">Tất cả rương (Từ 1 Xu trở lên)</option>
+            <option value="50">Rương từ 50 Xu trở lên</option>
+            <option value="100" selected>Rương từ 100 Xu trở lên</option>
+            <option value="200">Rương VIP từ 200 Xu trở lên</option>
+          </select>
+        </div>
+
+        <button id="toggleBotBtn" class="btn-toggle">Bật Bot Quét Radar</button>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div id="statScanned" class="val">0</div>
+          <div class="lbl">Phòng Đã Quét</div>
+        </div>
+        <div class="stat-box">
+          <div id="statFound" class="val">0</div>
+          <div class="lbl">Rương Đạt Chuẩn</div>
+        </div>
+        <div class="stat-box">
+          <div id="statCoins" class="val">0</div>
+          <div class="lbl">Tổng Xu Quét Được</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CỘT PHẢI: DANH SÁCH LIVE & 12+ TÍNH NĂNG GỢI Ý -->
+    <div class="right-col">
+      <div class="card">
+        <div class="section-head">
+          <h2>Danh Sách Phòng Live Phát Hiện Có Rương</h2>
+          <span id="lastScanTime" style="font-size: 0.78rem; color: var(--muted);">Chưa khởi động quét</span>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Thời Gian Quét</th>
+                <th>Kênh & Đường Dẫn Live</th>
+                <th>Người Xem</th>
+                <th>Xu Rương</th>
+                <th>Suất Nhận</th>
+                <th>Tỉ Lệ Trúng</th>
+                <th>Hành Động</th>
+              </tr>
+            </thead>
+            <tbody id="feedBody">
+              <tr>
+                <td colspan="7" class="empty-row">Nhấn nút "Bật Bot Quét Radar" ở bên trái để bắt đầu quét dữ liệu phòng live.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- KHU VỰC 12+ TÍNH NĂNG NÂNG CAO CHO BOT -->
+      <div class="card">
+        <div class="section-head">
+          <h2>Bộ 12 Tính Năng Nâng Cao Cho Bot (Bật / Tắt Từng Mô-đun)</h2>
+          <span id="activeModuleCount" style="font-size: 0.78rem; color: var(--accent); font-weight: 700;">Đang bật: 4 / 12 mô-đun</span>
+        </div>
+
+        <div id="featuresContainer" class="features-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const BOT_FEATURES = [
+      {
+        id: "f1",
+        name: "1. Lọc Rương Theo Ngưỡng Xu",
+        tag: "Bộ Lọc",
+        desc: "Tự động bỏ qua các rương giá trị thấp, chỉ hiển thị và báo động khi rương đạt mức xu tối thiểu đã cài đặt.",
+        enabled: true
+      },
+      {
+        id: "f2",
+        name: "2. Tính Tỉ Lệ Cạnh Tranh (Xu/Người)",
+        tag: "Phân Tích",
+        desc: "Chia số suất nhận cho tổng người xem thực tế để chấm điểm phòng ít cạnh tranh, dễ trúng rương nhất.",
+        enabled: true
+      },
+      {
+        id: "f3",
+        name: "3. Chuông Cảnh Báo Rương VIP",
+        tag: "Âm Thanh",
+        desc: "Phát tín hiệu âm thanh nổi bật ngay khi radar bắt được rương từ 200 xu trở lên.",
+        enabled: true
+      },
+      {
+        id: "f4",
+        name: "4. Khử Trùng Lặp Phòng Live",
+        tag: "Tối Ưu",
+        desc: "Ghi nhớ ID phòng đã quét trong 15 phút để tránh làm đầy bảng danh sách bằng các bản ghi trùng nhau.",
+        enabled: true
+      },
+      {
+        id: "f5",
+        name: "5. Đếm Ngược Giờ Vàng Mở Rương",
+        tag: "Thời Gian",
+        desc: "Hiển thị bộ đếm lùi thời gian thực cho từng rương và tự động xóa khỏi danh sách khi rương hết hạn.",
+        enabled: false
+      },
+      {
+        id: "f6",
+        name: "6. Xếp Hạng Kênh Hay Thả Rương",
+        tag: "Thống Kê",
+        desc: "Lưu lịch sử những chủ phòng thường xuyên phát xu để ưu tiên đưa vào danh sách theo dõi VIP.",
+        enabled: false
+      },
+      {
+        id: "f7",
+        name: "7. Đẩy Thông Báo Qua Telegram / Discord",
+        tag: "Webhook",
+        desc: "Tự động gửi tin nhắn kèm link mở nhanh sang nhóm Telegram hoặc kênh Discord ngay khi có rương lớn.",
+        enabled: false
+      },
+      {
+        id: "f8",
+        name: "8. Xuất Báo Cáo Excel / CSV",
+        tag: "Lưu Trữ",
+        desc: "Cho phép tải toàn bộ lịch sử phòng live, thời gian quét và lượng xu thống kê thành file bảng tính.",
+        enabled: false
+      },
+      {
+        id: "f9",
+        name: "9. Lọc Theo Khu Vực & Ngôn Ngữ",
+        tag: "Định Vị",
+        desc: "Ưu tiên quét các luồng phát sóng tại Việt Nam hoặc khu vực chỉ định để giảm độ trễ khi truy cập.",
+        enabled: false
+      },
+      {
+        id: "f10",
+        name: "10. Hẹn Giờ Tự Bật / Tắt Bot",
+        tag: "Lịch Trình",
+        desc: "Cài đặt khung giờ cao điểm (ví dụ 20:00 - 23:00) để bot tự động kích hoạt và nghỉ ngơi theo lịch.",
+        enabled: false
+      },
+      {
+        id: "f11",
+        name: "11. Chế Độ Tiết Kiệm Tài Nguyên Nền",
+        tag: "Hiệu Năng",
+        desc: "Giảm tần suất làm mới đồ họa radar khi chuyển sang tab trình duyệt khác nhưng vẫn giữ luồng nhận dữ liệu.",
+        enabled: false
+      },
+      {
+        id: "f12",
+        name: "12. Bộ Đệm Dự Phòng Mất Kết Nối",
+        tag: "An Toàn",
+        desc: "Tự động kết nối lại WebSocket sau 3 giây nếu mạng chập chờn, đảm bảo không bỏ lỡ dữ liệu luồng.",
+        enabled: false
+      }
+    ];
+
+    function setTheme(themeClass) {
+      document.body.className = themeClass;
+    }
+
+    class ChestRadarEngine {
+      constructor() {
+        this.isRunning = false;
+        this.timer = null;
+        this.socket = null;
+        this.scannedCount = 0;
+        this.foundCount = 0;
+        this.totalCoins = 0;
+        this.rooms = new Map();
+
+        this.toggleBtn = document.getElementById("toggleBotBtn");
+        this.statusBadge = document.getElementById("botStatus");
+        this.radarBox = document.getElementById("radarBox");
+        this.blipLayer = document.getElementById("blipLayer");
+        this.feedBody = document.getElementById("feedBody");
+        this.wsInput = document.getElementById("wsEndpoint");
+        this.minCoinSelect = document.getElementById("minCoinFilter");
+
+        this.statScanned = document.getElementById("statScanned");
+        this.statFound = document.getElementById("statFound");
+        this.statCoins = document.getElementById("statCoins");
+        this.lastScanTime = document.getElementById("lastScanTime");
+
+        this.toggleBtn.addEventListener("click", () => this.toggle());
+        this.renderFeatures();
+      }
+
+      renderFeatures() {
+        const container = document.getElementById("featuresContainer");
+        const activeCount = BOT_FEATURES.filter((f) => f.enabled).length;
+        document.getElementById("activeModuleCount").textContent =
+          `Đang bật: ${activeCount} / ${BOT_FEATURES.length} mô-đun`;
+
+        container.innerHTML = BOT_FEATURES.map(
+          (feat, index) => `
+          <div class="feature-card">
+            <div>
+              <div class="feature-top">
+                <span class="feature-title">${feat.name}</span>
+                <span class="feature-tag">${feat.tag}</span>
+              </div>
+              <p class="feature-desc" style="margin-top:6px;">${feat.desc}</p>
+            </div>
+            <div class="feature-footer">
+              <span class="state-lbl" style="color:${feat.enabled ? "var(--accent)" : "var(--muted)"}">
+                ${feat.enabled ? "ĐANG KÍCH HOẠT" : "ĐANG TẮT"}
+              </span>
+              <label class="switch">
+                <input type="checkbox" ${feat.enabled ? "checked" : ""} onchange="window.radarApp.toggleFeature(${index})">
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+        `
+        ).join("");
+      }
+
+      toggleFeature(index) {
+        BOT_FEATURES[index].enabled = !BOT_FEATURES[index].enabled;
+        this.renderFeatures();
+      }
+
+      playAlertBeep() {
+        const soundEnabled = BOT_FEATURES.find((f) => f.id === "f3")?.enabled;
+        if (!soundEnabled) return;
+        try {
+          const ctx = new (window.AudioContext || window.webkitAudioContext)();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(880, ctx.currentTime);
+          gain.gain.setValueAtTime(0.06, ctx.currentTime);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.14);
+        } catch (e) {}
+      }
+
+      toggle() {
+        this.isRunning ? this.stop() : this.start();
+      }
+
+      start() {
+        this.isRunning = true;
+        this.toggleBtn.textContent = "Tắt Bot Quét Radar";
+        this.toggleBtn.classList.add("running");
+        this.statusBadge.innerHTML = '<span class="dot"></span>ĐANG QUÉT DỮ LIỆU';
+        this.statusBadge.classList.add("active");
+        this.radarBox.classList.add("scanning");
+
+        const customWs = this.wsInput.value.trim();
+        if (customWs) {
+          this.connectWebSocket(customWs);
+        } else {
+          this.runSimulatedSweep();
+          this.timer = setInterval(() => this.runSimulatedSweep(), 2600);
+        }
+      }
+
+      stop() {
+        this.isRunning = false;
+        this.toggleBtn.textContent = "Bật Bot Quét Radar";
+        this.toggleBtn.classList.remove("running");
+        this.statusBadge.innerHTML = '<span class="dot"></span>NGỪNG HOẠT ĐỘNG';
+        this.statusBadge.classList.remove("active");
+        this.radarBox.classList.remove("scanning");
+
+        if (this.timer) {
+          clearInterval(this.timer);
+          this.timer = null;
+        }
+        if (this.socket) {
+          this.socket.close();
+          this.socket = null;
+        }
+      }
+
+      connectWebSocket(url) {
+        try {
+          this.socket = new WebSocket(url);
+          this.socket.onmessage = (event) => {
+            if (!this.isRunning) return;
+            const payload = JSON.parse(event.data);
+            this.ingestTelemetry(payload);
+          };
+          this.socket.onerror = () => {
+            this.stop();
+            alert("Không thể kết nối tới cổng WebSocket đã nhập.");
+          };
+        } catch (err) {
+          this.stop();
+        }
+      }
+
+      runSimulatedSweep() {
+        this.scannedCount += Math.floor(Math.random() * 15) + 8;
+        const sampleChannels = [
+          "cao_thu_gaming_vn",
+          "phong_nhac_dem_khuya",
+          "esports_viet_official",
+          "talkshow_giai_tri_24h",
+          "sieu_sao_livestream"
+        ];
+        const handle = sampleChannels[Math.floor(Math.random() * sampleChannels.length)];
+        const roomId = Math.floor(100000 + Math.random() * 900000);
+
+        this.ingestTelemetry({
+          id: `${handle}_${roomId}`,
+          channel: `@${handle}`,
+          url: `https://www.tiktok.com/@${handle}/live`,
+          viewers: Math.floor(Math.random() * 3500) + 90,
+          coins: [20, 50, 100, 200, 500][Math.floor(Math.random() * 5)],
+          recipients: [5, 10, 20, 50][Math.floor(Math.random() * 4)]
+        });
+      }
+
+      ingestTelemetry(data) {
+        const minCoins = Number(this.minCoinSelect.value || 0);
+        const filterOn = BOT_FEATURES.find((f) => f.id === "f1")?.enabled;
+
+        this.updateStats();
+        if (filterOn && Number(data.coins) < minCoins) {
+          return;
+        }
+
+        const nowStr = new Date().toLocaleTimeString("vi-VN", { hour12: false });
+        this.lastScanTime.textContent = `Cập nhật gần nhất: ${nowStr}`;
+
+        if (!this.rooms.has(data.id)) {
+          this.foundCount += 1;
+          this.totalCoins += Number(data.coins || 0);
+          this.spawnRadarBlip();
+          if (Number(data.coins) >= 200) {
+            this.playAlertBeep();
+          }
+        }
+
+        const winChance = Math.min(99, Math.max(1, Math.round((data.recipients / data.viewers) * 1000) / 10));
+
+        this.rooms.set(data.id, {
+          ...data,
+          winChance,
+          scannedAt: nowStr
+        });
+
+        this.updateStats();
+        this.renderTable();
+      }
+
+      spawnRadarBlip() {
+        const blip = document.createElement("div");
+        blip.className = "blip";
+        const angle = Math.random() * Math.PI * 2;
+        const radius = 24 + Math.random() * 96;
+        const x = 135 + Math.cos(angle) * radius;
+        const y = 135 + Math.sin(angle) * radius;
+        blip.style.left = `${x}px`;
+        blip.style.top = `${y}px`;
+        this.blipLayer.appendChild(blip);
+        setTimeout(() => blip.remove(), 3500);
+      }
+
+      updateStats() {
+        this.statScanned.textContent = this.scannedCount.toLocaleString("vi-VN");
+        this.statFound.textContent = this.foundCount.toLocaleString("vi-VN");
+        this.statCoins.textContent = this.totalCoins.toLocaleString("vi-VN");
+      }
+
+      renderTable() {
+        const items = Array.from(this.rooms.values()).reverse().slice(0, 25);
+        this.feedBody.innerHTML = items
+          .map(
+            (item) => `
+            <tr>
+              <td><strong>${item.scannedAt}</strong></td>
+              <td>
+                <div style="font-weight:700;color:var(--accent-3);">${item.channel}</div>
+                <div style="font-size:0.74rem;color:var(--muted);">${item.url}</div>
+              </td>
+              <td>${Number(item.viewers).toLocaleString("vi-VN")} người</td>
+              <td><span class="coin-pill">${Number(item.coins).toLocaleString("vi-VN")} Xu</span></td>
+              <td>${item.recipients} suất</td>
+              <td><span class="ratio-tag">~${item.winChance}%</span></td>
+              <td>
+                <a class="btn-open" href="${item.url}" target="_blank" rel="noopener noreferrer">
+                  Mở Phòng Live
+                </a>
+              </td>
+            </tr>
+          `
+          )
+          .join("");
+      }
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      window.radarApp = new ChestRadarEngine();
+    });
+  </script>
+</body>
+</html>
